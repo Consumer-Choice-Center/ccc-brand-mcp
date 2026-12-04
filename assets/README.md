@@ -45,6 +45,7 @@ assets/
     emil-panzaru.svg
     fabio-fernandes.svg
     fred-roeder.svg
+    jay-goldberg.svg
     stephen-kent.svg
     yael-ossowski.svg
     zoltan-kesz.svg

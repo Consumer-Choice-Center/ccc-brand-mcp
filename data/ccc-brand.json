@@ -359,6 +359,16 @@
             "aliases": ["fred", "fred roeder", "roeder"]
           },
           {
+            "id": "jay",
+            "fullName": "Jay Goldberg",
+            "title": "North American Affairs Manager",
+            "portraitFile": "quote-people/jay-goldberg.svg",
+            "portraitFit": "xMaxYMax meet",
+            "portraitReferenceWidth": 650,
+            "portraitReferenceMaxWidth": 700,
+            "aliases": ["jay", "jay goldberg", "goldberg"]
+          },
+          {
             "id": "stephen",
             "fullName": "Stephen Kent",
             "title": "Media Director",

@@ -32,7 +32,7 @@ export const onePagerIllustrationZones: Record<OnePagerTemplateId, { x: number; 
   material_cost_chain: { x: 540, y: 180, width: 570, height: 550 },
   access_barriers: { x: 560, y: 110, width: 560, height: 680 },
 };
-export const quotePersonIds = ["bill", "david", "emil", "fabio", "fred", "stephen", "yael", "zoltan"] as const;
+export const quotePersonIds = ["bill", "david", "emil", "fabio", "fred", "jay", "stephen", "yael", "zoltan"] as const;
 export type QuotePersonId = (typeof quotePersonIds)[number];
 export type QuotePerson = {
   id: QuotePersonId;

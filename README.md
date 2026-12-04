@@ -308,7 +308,7 @@ For PNG previews, the rasterizer must explicitly load `assets/fonts/Anton-Regula
 
 Creates a self-contained quote post directly from the supplied reference-5 template. The tool selects an approved CCC person, embeds the matching packaged portrait directly in the SVG, contains the entire portrait without cropping, keeps it outside the text safe zone, inserts the verified full name and current title, fits the quote into the protected Anton slots, and always applies one Autumn Orange emphasis.
 
-Approved person ids: `bill`, `david`, `emil`, `fabio`, `fred`, `stephen`, `yael`, `zoltan`.
+Approved person ids: `bill`, `david`, `emil`, `fabio`, `fred`, `jay`, `stephen`, `yael`, `zoltan`.
 
 ```json
 {
@@ -417,6 +417,7 @@ assets/
     emil-panzaru.svg
     fabio-fernandes.svg
     fred-roeder.svg
+    jay-goldberg.svg
     stephen-kent.svg
     yael-ossowski.svg
     zoltan-kesz.svg
