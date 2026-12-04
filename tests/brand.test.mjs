@@ -858,8 +858,8 @@ test("asset audit cross-checks manifest and expected files", () => {
 });
 
 test("quote people resolve from ids, names, aliases, and diacritics", () => {
-  assert.deepEqual(quotePersonIds, ["bill", "david", "emil", "fabio", "fred", "stephen", "yael", "zoltan"]);
-  assert.equal(quotePeople.length, 8);
+  assert.deepEqual(quotePersonIds, ["bill", "david", "emil", "fabio", "fred", "jay", "stephen", "yael", "zoltan"]);
+  assert.equal(quotePeople.length, 9);
   assert.equal(resolveQuotePerson("Yaël Ossowski")?.id, "yael");
   assert.equal(resolveQuotePerson("yael")?.fullName, "Yaël Ossowski");
   assert.equal(resolveQuotePerson("Zoltan Kesz")?.fullName, "Zoltán Kész");
