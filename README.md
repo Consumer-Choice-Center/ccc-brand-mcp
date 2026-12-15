@@ -95,7 +95,7 @@ https://mcp.consumerchoicecenter.org/mcp
 
 `GET /healthz` is available for infrastructure health checks. The HTTP server is intended to run behind a trusted HTTPS reverse proxy. It does not enable browser CORS because hosted MCP connectors call it server-to-server.
 
-The public remote endpoint deliberately exposes only the stateless, non-file-writing tool surface. `create_one_pager` and `validate_one_pager_file` remain available through local stdio only because they require a shared local filesystem. Remote schemas also omit `basePath` and `assetBasePath`; the server always uses its bundled read-only assets.
+The public remote endpoint deliberately exposes only the stateless, non-file-writing tool surface. `create_one_pager`, `validate_one_pager_file`, and `create_policy_primer` remain available through local stdio only because they require a shared local filesystem (and, for the primer, a local Chrome). Remote schemas also omit `basePath` and `assetBasePath`; the server always uses its bundled read-only assets.
 
 The HTTP runtime supports these optional controls:
 
@@ -249,6 +249,57 @@ The central illustration must depict the physical object most directly connected
   "mode": "final"
 }
 ```
+
+### `create_policy_primer`
+
+Renders a complete CCC policy primer PDF (the long-form, academic-paper format in `policyOutputs.policyPrimer`) into the CCC output directory and returns its path, SHA-256, page count, contents with page numbers, and a validation report. Local stdio only.
+
+The PDF contains:
+
+- a Leila cover with the two-tone wide logo (the packaged `ccc-wide-orange.svg` geometry with CONSUMER and CENTER in Warm White), a "Policy Primer" kicker, the title (text up to the first colon in Autumn Orange), subtitle, author, author title, date, and an optional full-bleed cover illustration
+- a contents page whose page numbers come from the rendered PDF
+- a Key Findings box
+- numbered sections (`##`) and subsections (`###`) with Montserrat 11pt body copy on 17pt leading, 16mm/25.4mm margins, a running header, and centered page numbers
+- figures and illustrations
+- superscript citations linked to endnotes, with clickable URLs and links back to the first citation
+- a Leila back page with the logo and `consumerchoicecenter.org`
+
+Body copy is markdown, passed inline as `body` or as a workspace file with `bodyPath`:
+
+```markdown
+## The Anchor Case
+
+The jury returned its verdict in March 2025.[^1][^2]
+
+![Courthouse columns beside an Amsterdam canal.](illustrations/court.png)
+
+![Timeline of the case, 2025-2026.](graphics/timeline.png "Timeline of *Energy Transfer v. Greenpeace*, 2025-2026. {page}")
+```
+
+- An image on its own line with no title is an unnumbered illustration at text width.
+- An image with a title becomes a numbered figure, with the title as its caption. End the caption with `{page}` to give the figure its own page.
+- `[^key]` cites an endnote. Endnotes come from the `endnotes` array (cite them as `[^1]`, `[^2]`, ...) or from `[^key]: text` lines in the body, and are renumbered in order of first citation. Missing endnotes are violations; uncited ones are reported.
+- Image paths resolve from the markdown file's folder (or the workspace when `body` is inline) and must stay inside `CCC_BRAND_WORKSPACE_DIR`.
+
+Rendering uses `puppeteer-core` with the local Chrome or Chromium. It looks in the usual install locations, or set `CCC_BRAND_CHROME_PATH`. The page prints with JavaScript disabled and every non-`data:` request blocked; fonts come from `assets/fonts`. The document is printed twice so the contents page carries real page numbers.
+
+```json
+{
+  "title": "Bad Neighbor: A Closer Look at Greenpeace's Record",
+  "subtitle": "An Investigation into the Legal, Economic, and Community Consequences of Greenpeace's Campaigns",
+  "author": "Yaël Ossowski",
+  "authorTitle": "Deputy Director of the Consumer Choice Center",
+  "date": "December 2026",
+  "keyFindings": ["**A North Dakota jury found Greenpeace liable ...**"],
+  "bodyPath": "primers/bad-neighbor/body.md",
+  "endnotes": ["\"Mediating Institutions,\" Acton Institute, 1992, https://www.acton.org/..."],
+  "coverImagePath": "primers/bad-neighbor/cover.png",
+  "pageSize": "A4",
+  "mode": "final"
+}
+```
+
+In `final` mode a missing Key Finding, section heading, endnote, or image is a violation. Length outside the guide's 5-10 pages, a missing author title, and a missing cover illustration are warnings.
 
 ### `validate_one_pager_file`
 
@@ -477,5 +528,6 @@ This server treats the brand guide as a contract:
 - large split-screen layouts are reserved for `contrast_cards`; full-height diagonal divider wedges and serif display headlines are violations
 - social copy that exceeds layout limits is a violation in `final` mode and a warning in `draft` mode
 - policy memo illustrations are forbidden by the guide
+- policy primers are rendered only through `create_policy_primer`, with the packaged fonts and logo, and every citation must resolve to an endnote in `final` mode
 
 Keep `data/ccc-brand.json` as the single source of truth when the brand guide changes.

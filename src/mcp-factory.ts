@@ -29,6 +29,7 @@ import {
   validateOnePagerSvg,
   validateSpec,
 } from "./brand.js";
+import { createPolicyPrimer } from "./policy-primer.js";
 import { reviewSpelling } from "./spelling.js";
 
 const packageMetadata = JSON.parse(
@@ -58,6 +59,7 @@ export const REMOTE_TOOL_NAMES = [
 export const REMOTE_EXCLUDED_TOOL_NAMES = [
   "create_one_pager",
   "validate_one_pager_file",
+  "create_policy_primer",
 ] as const;
 
 const readOnlyAnnotations = {
@@ -292,7 +294,7 @@ server.tool(
             "reference-locked-social-svg",
             "weighted-diverse-social-routing",
             "quote-post-svg",
-            ...(mode === "stdio" ? ["one-pager-materialization", "one-pager-file-validation"] : []),
+            ...(mode === "stdio" ? ["one-pager-materialization", "one-pager-file-validation", "policy-primer-pdf"] : []),
             "one-pager-svg-validation",
             "illustrator-svg-validation",
           ],
@@ -485,6 +487,51 @@ server.tool(
   async (input) => ({
     content: [{ type: "text", text: asText(validateOnePagerFile(input)) }],
   }),
+);
+
+server.tool(
+  "create_policy_primer",
+  "Correct and visibly report spelling issues in the title, subtitle, author title, and Key Findings, then render a complete CCC policy primer PDF into the local output directory: Leila cover with the two-tone wide logo, title, subtitle, author, author title, date, and optional cover illustration; a contents page with real page numbers; a Key Findings box; numbered sections and subsections; figures; superscript endnote citations linked to endnotes with clickable URLs; and a branded back page. Body copy is markdown: ## starts a numbered section, ### a numbered subsection, [^key] cites an endnote, and an image on its own line becomes an illustration, or a numbered figure when it has a title (![alt](path \"Caption\")); end the caption with {page} for a full-page figure. Endnotes come from the endnotes array (cite them as [^1], [^2], ...) or from [^key]: definitions in the body, and are renumbered in order of first citation. Requires a local Chrome or Chromium (set CCC_BRAND_CHROME_PATH if it is not found). Returns the PDF path, SHA-256, page count, the contents with page numbers, and a validation report instead of transferring the PDF through chat.",
+  {
+    title: z.string().min(1).max(200).describe("Full title. Text up to the first colon is set in Autumn Orange on the cover, e.g. 'Bad Neighbor: How Greenpeace ...'."),
+    subtitle: z.string().max(400).optional(),
+    author: z.string().min(1).max(120),
+    authorTitle: z.string().max(160).optional().describe("Author's role, e.g. 'Deputy Director of the Consumer Choice Center'."),
+    date: z.string().max(40).optional().describe("Cover date, Month Year. Defaults to the current month."),
+    runningTitle: z.string().max(60).optional().describe("Short title for the page header. Defaults to the title before its first colon."),
+    keyFindings: z.array(z.string().min(1).max(1200)).max(12).default([]).describe("Key Findings, one markdown string each. At least one is required in final mode."),
+    body: z.string().max(2_000_000).optional().describe("Body copy as markdown. Do not repeat the title, contents, Key Findings, or endnote list here."),
+    bodyPath: z.string().max(1000).optional().describe("Alternative to body: absolute or workspace-relative path of a markdown file inside the CCC workspace. Image paths in it resolve from its folder."),
+    endnotes: z.array(z.string().min(1).max(2000)).max(400).default([]).describe("Endnote texts in markdown, cited in the body as [^1], [^2], ... in this order. Bare URLs become links."),
+    coverImagePath: z.string().max(1000).optional().describe("Optional full-bleed cover illustration (PNG, JPEG, WebP, or SVG) inside the CCC workspace. Keep its top two-thirds dark enough for Warm White type."),
+    pageSize: z.enum(["A4", "Letter"]).default("A4").describe("A4 by default; US Letter only when specifically requested."),
+    outputFileName: z.string().min(5).max(140).regex(/^[a-z0-9][a-z0-9._-]*\.pdf$/i).optional().describe("Optional plain PDF file name. It is always written inside the configured CCC output directory."),
+    mode: z.enum(["draft", "final"]).default("draft"),
+  },
+  async (input) => {
+    const fields: Record<string, string | undefined> = {
+      title: input.title,
+      subtitle: input.subtitle,
+      authorTitle: input.authorTitle,
+      runningTitle: input.runningTitle,
+    };
+    input.keyFindings.forEach((finding, index) => {
+      fields[`keyFindings[${index}]`] = finding;
+    });
+    const spelling = reviewSpelling(fields, { extraTerms: cccSpellingTerms });
+    const corrected = {
+      ...input,
+      title: spelling.correctedFields.title ?? input.title,
+      subtitle: spelling.correctedFields.subtitle,
+      authorTitle: spelling.correctedFields.authorTitle,
+      runningTitle: spelling.correctedFields.runningTitle,
+      keyFindings: input.keyFindings.map((finding, index) => spelling.correctedFields[`keyFindings[${index}]`] ?? finding),
+    };
+    const result = await createPolicyPrimer(corrected);
+    return {
+      content: [{ type: "text" as const, text: asText({ ...result, spelling }) }],
+    };
+  },
 );
 }
 
