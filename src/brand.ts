@@ -228,7 +228,7 @@ export function qaSocialLayout(input: {
   return { ok: violations.length === 0, violations, warnings, headline, body, cta, styleVariant };
 }
 
-function getAssetBase(basePath?: string) {
+export function getAssetBase(basePath?: string) {
   return basePath || process.env[brand.assets.assetBaseEnvironmentVariable] || resolve(__dirname, "..", brand.assets.defaultAssetDirectory);
 }
 
@@ -272,17 +272,17 @@ function resolveHeadlineLayout(variant: Exclude<SocialStyleVariant, "auto">, hea
   return layoutHeadline(headline, slot, fontDir);
 }
 
-function getWorkspaceBase(basePath?: string) {
+export function getWorkspaceBase(basePath?: string) {
   return resolve(basePath || process.env.CCC_BRAND_WORKSPACE_DIR || resolve(__dirname, ".."));
 }
 
-function getOnePagerOutputBase(basePath?: string) {
+export function getOnePagerOutputBase(basePath?: string) {
   if (basePath) return resolve(basePath);
   if (process.env.CCC_BRAND_OUTPUT_DIR) return resolve(process.env.CCC_BRAND_OUTPUT_DIR);
   return resolve(getWorkspaceBase(), "deliverables");
 }
 
-function isPathInside(root: string, target: string) {
+export function isPathInside(root: string, target: string) {
   const pathFromRoot = relative(root, target);
   return pathFromRoot === "" || (!pathFromRoot.startsWith("..") && !isAbsolute(pathFromRoot));
 }
